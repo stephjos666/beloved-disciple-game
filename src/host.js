@@ -4,24 +4,31 @@ const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (cons
 function size() { const d = Math.min(1.5, devicePixelRatio || 1); SC = innerHeight / 700 * d; VW = innerWidth / innerHeight * 700; cv.width = innerWidth * d; cv.height = innerHeight * d; } addEventListener('resize', size); size();
 /* ข้อมูลจากที่เก็บคะแนน */
 let data = null, off = 0, pin = '', page = 0, seen = null, fresh = {}, fails = 0, shown = 0, busy = false, seq = 0;
-async function call(b) { const a = new AbortController(), t = setTimeout(() => a.abort(), 25000), t0 = Date.now(); try { const j = await (await fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), signal: a.signal })).json(); if (j.now) off = j.now - (t0 + Date.now()) / 2; return j; } finally { clearTimeout(t); } }
+/* กระดานยืม: แปลงคำสั่งของจอนี้เป็นคำสั่งของกระดานเกมคริสต์มาส แตะเฉพาะเกมทูตสวรรค์ */
+async function xhost(b) {
+  const go = q => net(XMAS, { ...q, g: 'angel', pin: b.pin });
+  if (b.a === 'board') return xconv(await net(XMAS + '?a=board&g=angel')); if (b.a === 'start') return xconv(await go({ a: 'start', game: 'angel', mins: b.mins }));
+  if (b.a === 'hide') { let j = null; for (const r of data.top.filter(r => r.name === b.name)) j = await go({ a: 'hide', key: r.key }); return j ? xconv(j) : data; }
+  return xconv(await go({ a: { check: 'check', stop: 'stop', open: 'resume' }[b.a] }));
+}
+async function call(b) { const t0 = Date.now(), j = await (BOARD ? net(BOARD, b) : xhost(b)); if (j.now) off = j.now - (t0 + Date.now()) / 2; return j; }
 const now = () => Date.now() + off, left = () => data && data.round.end ? data.round.end - now() : Infinity, mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function take(j) {
   if (!data || data.round.n !== j.round.n) { seen = data ? {} : null; page = 0; if (data) $('pod').hidden = true; shown = 0; }
   if (!data && j.round.end && j.now > j.round.end + LATE) shown = j.round.end; // เปิดจอมาหลังจบรอบแล้ว ไม่ต้องประกาศเอง
   const m = {}; j.top.slice().reverse().forEach(r => { m[r.name] = Math.max(m[r.name] || 0, r.score); if (seen && !(seen[r.name] >= r.score)) { fresh[r.name] = Date.now(); tell(`${r.name} ขึ้นอันดับ ${r.n}`); } }); seen = m; data = j; draw();
 }
-async function poll() { const s = seq; try { const j = await call({ a: 'board' }); if (!j.ok) throw 0; fails = 0; if (s === seq && !busy) take(j); } catch (e) { fails++; draw(); } setTimeout(poll, document.hidden ? 15000 : 4000 + Math.min(fails, 4) * 2000); }
+async function poll() { const s = seq; try { const j = await call({ a: 'board' }); fails = 0; if (s === seq && !busy) take(j); } catch (e) { fails++; draw(); } setTimeout(poll, document.hidden ? 15000 : 4000 + Math.min(fails, 4) * 2000); }
 /* กระดาน: หน้าละ 10 คน วนเองทุก 8 วินาที */
 function draw() {
   const l = data ? data.top : [], pages = Math.max(1, Math.ceil(l.length / PER)); page %= pages; const rows = l.slice(page * PER, page * PER + PER);
   $('list').replaceChildren(...rows.map(r => el('li', { cls: (r.n < 4 ? 'p' + r.n : '') + (Date.now() - (fresh[r.name] || 0) < 1500 ? ' new' : '') }, el('b', {}, String(r.n)), el('span', {}, r.name), el('i', {}, fmt(r.score)))));
-  $('none').textContent = !BOARD ? 'ยังไม่ได้ต่อกับที่เก็บคะแนน' : !data ? fails ? 'เชื่อมต่อไม่ได้ กำลังลองใหม่' : 'กำลังเชื่อมต่อ' : l.length ? '' : 'รอคนแรกที่จับปลาครบ 153 ตัว';
-  $('cnt').textContent = !data ? '' : `รอบที่ ${data.round.n} · ${data.of} คน` + (pages > 1 ? ` · หน้า ${page + 1}/${pages}` : '') + (fails > 1 ? ' · เชื่อมต่อไม่ได้ กำลังลองใหม่' : ''); $('bwin').disabled = !l.length; tick();
+  $('none').textContent = !data ? fails ? 'เชื่อมต่อไม่ได้ กำลังลองใหม่' : 'กำลังเชื่อมต่อ' : l.length ? '' : data.round.n ? 'รอคนแรกที่จับปลาครบ 153 ตัว' : 'ยังไม่ได้เปิดรับคะแนน กดควบคุมเพื่อเริ่มรอบ';
+  $('cnt').textContent = !data ? '' : `รอบที่ ${data.round.k || data.round.n} · ${data.of} คน` + (pages > 1 ? ` · หน้า ${page + 1}/${pages}` : '') + (fails > 1 ? ' · เชื่อมต่อไม่ได้ กำลังลองใหม่' : ''); $('bwin').disabled = !l.length; tick();
 }
 setInterval(() => { if (data && data.top.length > PER) { page++; draw(); } }, 8000);
 function tick() {
-  const c = $('clk'), t = left(); c.hidden = t === Infinity; if (c.hidden) return; const wait = t <= 0 && t > -LATE; c.textContent = t > 0 ? mmss(t) : wait ? 'รอคะแนนสุดท้าย' : 'จบรอบแล้ว'; c.classList.toggle('hot', t < 60000 && t > 0); c.classList.toggle('txt', t <= 0);
+  const c = $('clk'), t = left(); c.hidden = t === Infinity; if (c.hidden) return; const wait = t <= 0 && t > -LATE; c.textContent = t > 0 ? mmss(Math.min(t, data.round.end - data.round.start)) : wait ? 'รอคะแนนสุดท้าย' : 'จบรอบแล้ว'; c.classList.toggle('hot', t < 60000 && t > 0); c.classList.toggle('txt', t <= 0);
   if (t <= -LATE && shown !== data.round.end) { shown = data.round.end; if (data.top.length) podium(); }
 }
 setInterval(tick, 250);
@@ -38,7 +45,7 @@ function podium() {
 $('bwin').onclick = () => { audio(); if (data && data.top.length) podium(); };
 $('bfull').onclick = () => { audio(); const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(() => {}); }; if (!document.documentElement.requestFullscreen) $('bfull').hidden = true;
 /* ควบคุมการแข่ง */
-let mins = 10; const MIN = [[5, '5 นาที'], [10, '10 นาที'], [15, '15 นาที'], [0, 'ไม่จับเวลา']], ERR = { pin: 'รหัสไม่ถูกต้อง', nopin: 'ยังไม่ได้ตั้งรหัสพิธีกรในที่เก็บคะแนน', locked: 'ใส่รหัสผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่' };
+let mins = 10; const MIN = [[5, '5 นาที'], [10, '10 นาที'], [15, '15 นาที'], [0, 'ไม่จับเวลา']], ERR = { pin: 'รหัสไม่ถูกต้อง', nopin: 'ยังไม่ได้ตั้งรหัสพิธีกรในที่เก็บคะแนน', busy: 'กระดานกำลังยุ่ง ลองใหม่อีกครั้ง', locked: 'ใส่รหัสผิดหลายครั้ง รอ 10 นาทีแล้วลองใหม่' };
 function ops() {
   $('fpin').hidden = !!pin; $('ops').hidden = !pin; if (!pin) return; $('mins').replaceChildren(...MIN.map(([m, t]) => el('button', { type: 'button', 'aria-pressed': m === mins, onclick: () => { mins = m; ops(); } }, t)));
   const live = left() > 0; $('ostop').textContent = live ? 'หยุดรับคะแนน' : 'เปิดรับคะแนนต่อ ไม่จับเวลา'; $('ostop').onclick = () => act2(live ? 'stop' : 'open', {}, live ? 'หยุดรับคะแนนแล้ว' : 'เปิดรับคะแนนต่อแล้ว');
@@ -46,7 +53,7 @@ function ops() {
 }
 async function act2(a, x, ok, p = pin) {
   if (busy) return; busy = true; seq++; const l = [...$('ctl').querySelectorAll('#fpin button,#ops button')]; l.forEach(b => { b.disabled = true; }); $('cmsg').textContent = 'กำลังส่งคำสั่ง';
-  try { const j = await call({ a, pin: p, ...x }); if (!j.ok) { if (j.error === 'pin') pin = ''; $('cmsg').textContent = ERR[j.error] || 'ทำไม่สำเร็จ ลองใหม่'; } else { pin = p; take(j); $('cmsg').textContent = ok; if (a === 'start') $('ctl').close(); } } catch (e) { $('cmsg').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; }
+  try { const j = await call({ a, pin: p, ...x }); pin = p; take(j); $('cmsg').textContent = ok; if (a === 'start') $('ctl').close(); } catch (e) { if (e.message === 'pin') pin = ''; $('cmsg').textContent = ERR[e.message] || 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'; }
   busy = false; l.forEach(b => { b.disabled = false; }); ops();
 }
 $('bctl').onclick = () => { audio(); $('cmsg').textContent = ''; ops(); $('ctl').showModal(); }; $('cx').onclick = () => $('ctl').close();
@@ -61,4 +68,4 @@ let prev = 0; function frame(ts) {
   bitsDraw();
 }
 document.addEventListener('pointerdown', () => audio()); (async () => { try { await navigator.wakeLock.request('screen'); } catch (e) {} })(); document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); });
-draw(); requestAnimationFrame(frame); if (BOARD) poll();
+draw(); requestAnimationFrame(frame); poll(); if (!BOARD) document.querySelector('#ops .nt').textContent = 'รอบใหม่เริ่มนับจากศูนย์ คนที่เล่นค้างอยู่ต้องเริ่มเล่นใหม่ กระดานเกมทูตสวรรค์จะเริ่มรอบใหม่ด้วย แต่คะแนนเก่ายังอยู่ใน Sheet';

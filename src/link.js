@@ -1,1 +1,5 @@
-const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่าง เกมยืมกระดานเกมคริสต์มาส (ดู board.js)
+const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่าง เกมยืมกระดานเกมคริสต์มาสข้างล่างนี้
+/* กระดานเกมทูตสวรรค์ของเกมคริสต์มาส: คะแนนของเกมนี้มีรหัสเครื่องขึ้นต้นด้วย john- จึงคัดเฉพาะของเกมนี้มาจัดอันดับได้ */
+const XMAS = 'https://script.google.com/macros/s/AKfycbzehlSb-Ug1AQqrA8sv8OpUjpRzjUZmAfAn0-Rd7lYyhbZgm22cuCRRbyyF4braixPG/exec', TAG = 'john-';
+async function net(u, b) { const a = new AbortController(), t = setTimeout(() => a.abort(), 30000); try { const j = await (await fetch(u, b ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), signal: a.signal } : { signal: a.signal })).json(); if (!j.ok) throw Error(j.error); return j; } finally { clearTimeout(t); } }
+const xconv = j => { const r = j.view && j.view.round, top = (r && j.view.game === 'angel' ? j.entries : []).filter(x => String(x.key).startsWith(TAG)).map((x, i) => ({ n: i + 1, name: String(x.name), score: Number(x.score) || 0, key: String(x.key) })); return { ok: true, now: j.now, round: r ? { n: r.n, k: r.k, start: r.start, end: r.end || 0 } : { n: 0, k: 0, start: 0, end: 0 }, of: top.length, top }; };

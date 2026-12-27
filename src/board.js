@@ -1,14 +1,11 @@
 /* ================= อันดับรวมของทุกคน ================= */
 let dev = store.get('dev', ''), sentRun = false, began = 0; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
-/* ยังไม่มีที่เก็บคะแนนของเกมนี้เอง (BOARD ว่าง): ยืมกระดานเกมทูตสวรรค์ของเกมคริสต์มาส
-   คะแนนของเกมนี้มีรหัสเครื่องขึ้นต้นด้วย john- จึงคัดเฉพาะของเกมนี้มาจัดอันดับได้ */
-const XMAS = 'https://script.google.com/macros/s/AKfycbzehlSb-Ug1AQqrA8sv8OpUjpRzjUZmAfAn0-Rd7lYyhbZgm22cuCRRbyyF4braixPG/exec', TAG = 'john-', tidy = v => String(v).replace(/[\u0000-\u001f<>]/g, '').replace(/^[=+\-@\s]+/, '').trim().slice(0, 14); let runId = '';
-async function net(u, b) { const a = new AbortController(), t = setTimeout(() => a.abort(), 30000); try { const j = await (await fetch(u, b ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), signal: a.signal } : { signal: a.signal })).json(); if (!j.ok) throw Error(j.error); return j; } finally { clearTimeout(t); } }
+const tidy = v => String(v).replace(/[\u0000-\u001f<>]/g, '').replace(/^[=+\-@\s]+/, '').trim().slice(0, 14); let runId = '';
 async function xmas(b) {
   const id = TAG + b.dev, name = tidy(b.name); let r = null;
-  if (b.a === 'score') { if (!name) throw Error('bad'); r = await net(XMAS, { a: 'score', game: 'angel', team: 'solo', name, score: b.score, dist: caught, hero: 0, dev: id, run: runId, ans: '', sinceStart: b.age, sinceEnd: 0 }); if (!r.counted) return { counted: false, why: 'closed' }; }
-  const l = (await net(XMAS + '?a=board&g=angel')).entries.filter(x => String(x.key).startsWith(TAG)).map((x, i) => ({ n: i + 1, name: String(x.name), score: Number(x.score) || 0, me: String(x.key).startsWith(id + '|') && x.name === name }));
-  return { ok: true, counted: true, of: l.length, top: l.slice(0, 50), me: l.find(x => x.me) || null };
+  if (b.a === 'score') { if (!name) throw Error('bad'); r = await net(XMAS, { a: 'score', game: 'angel', team: 'solo', name, score: b.score, dist: caught, hero: 0, dev: id, run: runId, ans: '', sinceStart: b.age, sinceEnd: 0 }); if (!r.counted) { const o = r.boards && r.boards.angel; return { counted: false, why: o && (!o.end || o.end > r.now) ? 'early' : 'closed' }; } }
+  const c = xconv(await net(XMAS + '?a=board&g=angel')), l = c.top.map(x => ({ n: x.n, name: x.name, score: x.score, me: x.key.startsWith(id + '|') && x.name === name }));
+  return { ok: true, counted: true, of: c.of, top: l.slice(0, 50), me: l.find(x => x.me) || null };
 }
 const call = b => { b = { dev, name: store.get('name', '').trim(), ...b }; return BOARD ? net(BOARD, b) : xmas(b); };
 /* เปิดหน้าอันดับ: back = ปุ่มย้อนกลับไปไหน, got = ข้อมูลที่เพิ่งได้มาแล้ว */
