@@ -201,10 +201,10 @@ function lake() {
   const target = (dx, dy) => [clamp(BX() + dx * 3.3, 18, VW - 18), clamp(BY() - 20 + dy * 3.3, WT() + 14, WB() + 6)];
   music(ZONE[0].tune); setup();
   return { step(dt) {
-      k += dt; fade = Math.min(1, fade + dt / 1.5); warn = Math.max(0, warn - dt); if (end) { end += dt; if (end > 4.6) done(); return; }
+      k += dt; fade = Math.min(1, fade + dt / 1.5); warn = Math.max(0, warn - dt); for (let i = land.length - 1; i >= 0; i--) if ((land[i].t += dt * 1.9) > 1) land.splice(i, 1); if (end) { end += dt; if (end > 4.6) done(); return; }
       if (Z().id === 'cross') { if (k > 9.5) { prevZ = Z(); zi++; enter(); } return; }
       const right = Z().id === 'net'; for (let i = S.length - 1; i >= 0; i--) { const s = S[i]; s.al = Math.min(1, s.al + dt * 1.5); s.x += s.v * s.f * dt; if (right) { if (s.x > VW - 34) s.f = -1; if (s.x < VW * .52) s.f = 1; } else if (s.x < -90 || s.x > VW + 90) S.splice(i, 1); } if (st !== 'ask' && S.length < 3 && (sp -= dt) < 0) { sp = .5; shoal(right); } if (st !== 'ask' && (gold -= dt) < 0) { gold = rnd(9, 14); S.push({ M: [[0, 0]], gold: 1, c: ['#ffd84a', '#f0a020'], f: Math.random() < .5 ? 1 : -1, v: 150, x: 0, y0: rnd(WT() + 60, WB() - 60), p: 0, q: 1, al: 0 }); const s = S[S.length - 1]; s.x = s.f > 0 ? (right ? VW * .53 : -30) : VW + 30; }
-      for (const l of logs) { l.x += l.v * dt; if (l.x > VW + 70) { l.x = -70; l.y = rnd(WT() + 110, WB() - 40); } } for (const b of big) b.x = VW / 2 + Math.sin(T * b.w + b.p) * b.a; for (let i = land.length - 1; i >= 0; i--) if ((land[i].t += dt * 1.9) > 1) land.splice(i, 1);
+      for (const l of logs) { l.x += l.v * dt; if (l.x > VW + 70) { l.x = -70; l.y = rnd(WT() + 110, WB() - 40); } } for (const b of big) b.x = VW / 2 + Math.sin(T * b.w + b.p) * b.a;
       if (cast) { cast.t += dt; if (cast.t > .46 && !cast.hit) { cast.hit = 1; splash(); } if (cast.t > .95) { cast = null; if (nets <= 0 && caught < GOAL && st !== 'ask' && !(qn < 2 && caught >= from() + (Z().to - from()) * (qn ? .72 : .3))) { fall(); return; } } }
       if (st === 'say' && k > 4) { st = 'play'; k = 0; } else if (st === 'ask' && !cast && k > 16) judge(null); else if (st === 'why' && k > 4.2) { st = 'play'; k = 0; Q = null; }
       if (st === 'play' && !cast) { const m = from() + (Z().to - from()) * (qn ? .72 : .3); if (qn < 2 && caught >= m) { ask(); return; } if (caught >= GOAL && Z().id === 'net') { score += nets * 100; end = .01; S = []; logs = []; music('supper'); play('bell'); return; } if (caught >= Z().to) { prevZ = Z(); zi++; enter(); } } },
