@@ -4,6 +4,11 @@
 const pick = a => a[Math.random() * a.length | 0], mixc = (a, b, k) => { k = clamp(k); const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(mix(p >> s & 255, q >> s & 255, k)); return '#' + [16, 8, 0].map(s => f(s).toString(16).padStart(2, '0')).join(''); };
 const GOAL = 153, NETS = 16, R = 47;
 /* ช่วงชีวิต: to = จำนวนปลาที่จบช่วง, s ฟ้า, w น้ำ, h เนินฝั่ง, sp ความเร็วปลา, rock/log สิ่งกีดขวาง */
+/* สุ่มจากทุกข้อรวมกัน ข้อที่เคยออกในเครื่องนี้จะไม่ออกซ้ำจนกว่าจะหมดกอง now = ข้อที่ออกแล้วในรอบนี้ */
+function draw1(now) {
+  const all = Object.values(QUIZ).flat().filter(q => !now.has(q[0])); let old = store.get('asked', []), P = all.filter(q => !old.includes(q[0]));
+  if (!P.length) { old = old.filter(t => !all.some(q => q[0] === t)); P = all; } const q = pick(P); store.set('asked', [...old, q[0]]); return q;
+}
 const ZONE = [
   { id: 'call', to: 38, tune: 'joy', s: ['#7cc8ea', '#fdeec4'], w: ['#5fb8c4', '#1f6480'], h: '#9dbb86', sp: 52, rock: 2, log: 0, say: 'ยอห์นเป็นชาวประมง พอพระเยซูเจ้าทรงเรียก ก็ตามพระองค์ไปทันที', ref: 'มาระโก 1:19-20' },
   { id: 'sign', to: 76, tune: 'road', s: ['#1c1848', '#a8607a'], w: ['#4a5a94', '#16204a'], h: '#3a2c52', sp: 72, rock: 2, log: 0, say: 'ในอาหารค่ำครั้งสุดท้าย ยอห์นได้นั่งติดกับพระเยซูเจ้า', ref: 'ยอห์น 13:23' },
@@ -62,7 +67,7 @@ function lake() {
     if (blocked(x, y)) { cast.torn = 1; combo = 0; shake = .3; play('stone'); say('แหขาด!', x, y - 24, '#ffb0a0', 28); return; }
     let c = 0, bonus = 0; for (let i = S.length - 1; i >= 0; i--) { const s = S[i], z = s.gold ? 1 : spread(s), y0 = sy(s); s.M = s.M.filter(([a, b]) => { const fx = s.x + a * z, fy = y0 + b * z; if (Math.hypot(fx - x, fy - y) > R + 5) return true; const v = s.gold ? 5 : 1; c += v; if (s.gold) bonus = 1; for (let j = 0; j < v; j++) land.push({ x: fx, y: fy, t: -.25 - land.length * .012, c: s.c }); return false; }); if (!s.M.length) S.splice(i, 1); }
     if (!c) { combo = 0; play('bad'); say('ว่างเปล่า', x, y - 24, '#d8e6f2', 24); return; } const full = c >= 9; c = Math.min(c, Z().to - caught); caught += c; let p = c * 10; if (full) { nets++; p += 100; play('win'); say(`เต็มแห! +${c} ได้แหคืน`, x, y - 34, '#ffe39a', 28); shake = .15; } else { play('good'); say((bonus ? 'ปลาทอง! +' : '+') + c, x, y - 30, c > 5 ? '#ffe39a' : '#fff', 24 + c); } score += p; }
-  function ask() { const zp = Z().id === 'net' && qn ? QUIZ.write : QUIZ[Z().id], P = zp.filter(q => !used.has(q[0])), J = P.filter(q => q[3] !== 0), q = pick(qn || !J.length ? P : J); used.add(q[0]); qn++; asked++; Q = { q: q[0], r: q[1][0], why: q[2] }; st = 'ask'; k = 0; play('light'); big = shuffle(q[1]).map((o, i) => { const wd = Math.max(78, tw(o, 700, 20) + 24); return { o, wd, y: mix(WT() + VH * .1, VH * .645, i / 2), a: Math.max(12, (VW - wd) / 2 - 42), w: (.75 + zi * .13) * (i % 2 ? -1 : 1), p: rnd(0, 6), x: VW / 2 }; }); }
+  function ask() { const q = draw1(used); used.add(q[0]); qn++; asked++; Q = { q: q[0], r: q[1][0], why: q[2] }; st = 'ask'; k = 0; play('light'); big = shuffle(q[1]).map((o, i) => { const wd = Math.max(78, tw(o, 700, 20) + 24); return { o, wd, y: mix(WT() + VH * .1, VH * .645, i / 2), a: Math.max(12, (VW - wd) / 2 - 42), w: (.75 + zi * .13) * (i % 2 ? -1 : 1), p: rnd(0, 6), x: VW / 2 }; }); }
   function judge(b) { if (b) b.sel = 1; okA = !!b && b.o === Q.r; why = Q.why; st = 'why'; k = 0; if (okA) { right++; combo++; const p = 200 + combo * 50; score += p; nets += 2; play('win'); say('+' + p, VW / 2, VH * .7, '#ffe39a', 38); puff(b.x, b.y, '#ffd257', 30, 260); } else { combo = 0; play('bad'); say(b ? 'ยังไม่ใช่' : 'หมดเวลา', VW / 2, VH * .7, '#ffb0a0', 28); } }
 }
 function card(t, sub, y, a = 1, bg = 'rgba(12,22,44,.84)', c = '#ffe9c8', z = 21) { g.globalAlpha = clamp(a); const L = wrap(t, VW - 60, z, 700), h = L.length * z * 1.36 + (sub ? 24 : 0) + 20; box(12, y, VW - 24, h, 18, bg); L.forEach((l, i) => text(l, VW / 2, y + 11 + z * .95 + i * z * 1.36, z, c, 700)); if (sub) text(sub, VW / 2, y + h - 13, 15, bg[0] === '#' ? '#6a5574' : '#bcd3e6'); g.globalAlpha = 1; return h; }
