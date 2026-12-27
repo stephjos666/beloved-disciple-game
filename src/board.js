@@ -1,6 +1,5 @@
 /* ================= อันดับรวมของทุกคน ================= */
-const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่างไว้ ปุ่มอันดับจะไม่แสดง
-let dev = store.get('dev', ''), sentRun = false; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
+let dev = store.get('dev', ''), sentRun = false, began = 0; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
 async function call(b) {
   const a = new AbortController(), t = setTimeout(() => a.abort(), 25000);
   try { const j = await (await fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ dev, name: store.get('name', '').trim(), ...b }), signal: a.signal })).json(); if (!j.ok) throw Error(j.error); return j; } finally { clearTimeout(t); }
@@ -23,6 +22,6 @@ function boardBtn(inp) {
   const note = el('p', { cls: 'sub', role: 'status' }, 'ทุกคนที่เปิดเกมจะเห็นชื่อนี้ ใช้ชื่อเล่นก็พอ'), b = btn('ส่งคะแนนขึ้นอันดับ', async () => {
     if (!inp.value.trim()) { note.textContent = 'ใส่ชื่อก่อนส่งคะแนน'; return inp.focus(); }
     b.disabled = inp.disabled = true; note.textContent = 'กำลังส่งคะแนน';
-    try { const j = await call({ a: 'score', name: inp.value.trim(), score }); sentRun = true; if (b.isConnected) board(result, j); } catch (e) { b.disabled = inp.disabled = false; note.textContent = 'ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'; }
+    try { const j = await call({ a: 'score', name: inp.value.trim(), score, age: Date.now() - began }); if (!j.counted) { b.hidden = true; note.textContent = j.why === 'late' ? 'หมดเวลาแข่งแล้ว คะแนนนี้ไม่ขึ้นอันดับ' : 'พิธีกรเริ่มรอบใหม่ไปแล้ว เล่นใหม่อีกครั้งเพื่อเข้าแข่ง'; return; } sentRun = true; if (b.isConnected) board(result, j); } catch (e) { b.disabled = inp.disabled = false; note.textContent = 'ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'; }
   }); return el('div', {}, b, note);
 }

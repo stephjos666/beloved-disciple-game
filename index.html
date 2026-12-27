@@ -86,6 +86,8 @@ textarea{min-height:92px;resize:vertical}
 <script>
 'use strict';
 const mem = {}, store = { get(k, d) { if (k in mem) return mem[k]; try { const v = JSON.parse(localStorage.getItem('john_' + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('john_' + k, JSON.stringify(v)); } catch (e) {} } };
+const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่างไว้ ปุ่มอันดับจะไม่แสดง
+
 /* ================= เสียง: สร้างสดในเครื่อง ไม่มีไฟล์เสียง ================= */
 let ac = null, out = null, mbus = null, wave = null, snd = store.get('snd', true), tune = null;
 function audio() {
@@ -151,6 +153,7 @@ const twinkle = (n, h, a = 1) => { for (let i = 0; i < n; i++) { g.globalAlpha =
 const hills = (y, h, gap, off, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(-5, VH); for (let x = -5; x <= VW + 8; x += 8) { const u = (x + off) / gap; g.lineTo(x, y - (Math.sin(u) * .6 + Math.sin(u * 2.3 + 1) * .4) * h); } g.lineTo(VW + 8, VH); g.fill(); };
 /* ตัวละคร: r เสื้อ v ผ้าคลุม s ผิว b เครา */
 const CAST = { angel: { r: '#fffaf0', v: '#e9b84a', s: '#f0c39c', halo: 1 }, you: { r: '#5f8f8a', v: '#e9c46a', s: '#e2ab80' }, jesus: { r: '#f5efdf', v: '#6d4528', s: '#dba57c', b: '#5a3820', halo: 1, sash: '#a8323e' }, mary: { r: '#e8ecff', v: '#3f6fc4', s: '#f0c39c', halo: 1 }, magda: { r: '#b5533f', v: '#e2a24a', s: '#e2ab80' }, m1: { r: '#6a7f4a', v: '#cdb083', s: '#d39a6c', b: '#4a2f1c' }, m2: { r: '#7a5230', v: '#d9c9a4', s: '#c98d62', b: '#2a1c16' }, m3: { r: '#4a6a8a', v: '#c9d6e0', s: '#e2ab80', b: '#8a6a4a' }, w1: { r: '#a8627e', v: '#f2dcc0', s: '#e2b48e' }, w2: { r: '#4f8f7a', v: '#f0c36a', s: '#c98d62' }, kid: { r: '#e08a4a', v: '#6d4528', s: '#f0c39c' }, sold: { r: '#9b2f33', v: '#a9adb8', s: '#d39a6c', helm: 1 }, old: { r: '#d9d2c4', v: '#8a94b8', s: '#dba57c', b: '#e9e6e2' } };
+CAST.john = { r: '#c8443c', v: '#7a4a26', s: '#efc6a0' }; CAST.peter = { r: '#3f6fa8', v: '#e0b050', s: '#d39a6c', b: '#e9e6e2' }; CAST.james = { r: '#4f8f5a', v: '#3a2418', s: '#d39a6c', b: '#3a2418' };
 function act(who, x, y, o = {}) { // f ทิศ, w เดิน, a ยกแขน, n ก้ม/คุกเข่า, z ขนาด, rot เอียง
   const C = CAST[who], z = o.z || 1, w = o.w || 0, n = o.n || 0, h = mix(64, 45, n), ph = T * 9 + x * .02 + (o.p || 0); g.save(); g.globalAlpha *= o.al == null ? 1 : o.al;
   if (!o.noshade) oval(x, y + 2, 18 * z, 3.2 * z, 'rgba(30,15,40,.25)');
@@ -182,7 +185,7 @@ const bar = (k, c, y = 74) => { box(24, y, VW - 48, 8, 4, 'rgba(0,0,0,.28)'); if
 
 /* ================= เหวี่ยงแห 153 ตัว =================
    ลากถอยหลังเพื่อเล็ง ปล่อยเพื่อเหวี่ยง  ข้อความพระคัมภีร์จาก www.thaicatholicbible.com */
-CAST.john = { r: '#c8443c', v: '#7a4a26', s: '#efc6a0' }; CAST.peter = { r: '#3f6fa8', v: '#e0b050', s: '#d39a6c', b: '#e9e6e2' }; CAST.james = { r: '#4f8f5a', v: '#3a2418', s: '#d39a6c', b: '#3a2418' };
+
 const pick = a => a[Math.random() * a.length | 0], mixc = (a, b, k) => { k = clamp(k); const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(mix(p >> s & 255, q >> s & 255, k)); return '#' + [16, 8, 0].map(s => f(s).toString(16).padStart(2, '0')).join(''); };
 const GOAL = 153, NETS = 16, R = 47;
 /* ช่วงชีวิต: to = จำนวนปลาที่จบช่วง, s ฟ้า, w น้ำ, h เนินฝั่ง, sp ความเร็วปลา, rock/log สิ่งกีดขวาง */
@@ -292,8 +295,7 @@ const QUIZ = {
 const BIO = ['เป็นชาวประมง บุตรของเศเบดี น้องชายของยากอบ', 'พระเยซูเจ้าทรงเรียกให้ตามพระองค์ และทรงเรียกสองพี่น้องว่า "ลูกฟ้าร้อง"', 'ยืนอยู่ข้างไม้กางเขน และรับแม่พระไว้ดูแลเหมือนแม่ของตน', 'ธรรมเนียมถือว่าท่านเป็นศิษย์ที่ทรงรัก และเป็นผู้นิพนธ์พระวรสารฉบับที่ 4', 'หัวใจคำสอนของท่านคือ "พระเจ้าทรงเป็นความรัก"'];
 
 /* ================= อันดับรวมของทุกคน ================= */
-const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่างไว้ ปุ่มอันดับจะไม่แสดง
-let dev = store.get('dev', ''), sentRun = false; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
+let dev = store.get('dev', ''), sentRun = false, began = 0; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
 async function call(b) {
   const a = new AbortController(), t = setTimeout(() => a.abort(), 25000);
   try { const j = await (await fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ dev, name: store.get('name', '').trim(), ...b }), signal: a.signal })).json(); if (!j.ok) throw Error(j.error); return j; } finally { clearTimeout(t); }
@@ -316,7 +318,7 @@ function boardBtn(inp) {
   const note = el('p', { cls: 'sub', role: 'status' }, 'ทุกคนที่เปิดเกมจะเห็นชื่อนี้ ใช้ชื่อเล่นก็พอ'), b = btn('ส่งคะแนนขึ้นอันดับ', async () => {
     if (!inp.value.trim()) { note.textContent = 'ใส่ชื่อก่อนส่งคะแนน'; return inp.focus(); }
     b.disabled = inp.disabled = true; note.textContent = 'กำลังส่งคะแนน';
-    try { const j = await call({ a: 'score', name: inp.value.trim(), score }); sentRun = true; if (b.isConnected) board(result, j); } catch (e) { b.disabled = inp.disabled = false; note.textContent = 'ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'; }
+    try { const j = await call({ a: 'score', name: inp.value.trim(), score, age: Date.now() - began }); if (!j.counted) { b.hidden = true; note.textContent = j.why === 'late' ? 'หมดเวลาแข่งแล้ว คะแนนนี้ไม่ขึ้นอันดับ' : 'พิธีกรเริ่มรอบใหม่ไปแล้ว เล่นใหม่อีกครั้งเพื่อเข้าแข่ง'; return; } sentRun = true; if (b.isConnected) board(result, j); } catch (e) { b.disabled = inp.disabled = false; note.textContent = 'ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'; }
   }); return el('div', {}, b, note);
 }
 
@@ -336,7 +338,7 @@ function home() {
 }
 const HOME = { step() {}, draw() { sky('#152a5c', '#e8925a'); twinkle(40, VH * .4, .9); glow(VW / 2, VH * .5, 230, '#ffd890', .75); hills(VH * .6, 24, 90, 10, '#5a4a6e'); g.fillStyle = '#2c6a80'; g.fillRect(0, VH * .62, VW, VH); for (let i = 0; i < 14; i++) box(hash(i) * VW + Math.sin(T + i) * 8, VH * (.64 + hash(i + 9) * .3), 30 + hash(i + 4) * 40, 2.5, 1, 'rgba(255,225,170,.3)'); eagle(VW / 2, VH * .385 + Math.sin(T * 1.4) * 5, 1.05); act('john', VW / 2, VH * .75, { z: 1.9, a: .25, held: () => { box(-14, -8, 26, 19, 2, '#fff6dd'); line([[-1, -8], [-1, 11]], '#c9a878', 1.5); line([[4, -2], [16, -22]], '#f4f4ff', 3.5); } }); } };
 /* เริ่ม ล้ม และจบ */
-function start() { sentRun = false; score = combo = caught = right = asked = more = shake = 0; nets = NETS; over = false; bits.length = 0; T = 0; mode = 'play'; $('home').hidden = true; $('hud').hidden = false; shut(); size(); wake(); tune = null; G = lake(); }
+function start() { sentRun = false; began = Date.now(); score = combo = caught = right = asked = more = shake = 0; nets = NETS; over = false; bits.length = 0; T = 0; mode = 'play'; $('home').hidden = true; $('hud').hidden = false; shut(); size(); wake(); tune = null; G = lake(); }
 function fall() { mode = 'wait'; play('toll'); const half = Math.round(score / 20) * 10; sheet('#c8443c', el('p', { cls: 'sub' }, `ขาดอีก ${GOAL - caught} ตัว`), el('h2', {}, `แหหมดแล้ว ได้ปลา ${caught} ตัว`), btn('ขอแหเพิ่ม 10 ปาก คะแนนเหลือ ' + fmt(half), () => { score = half; more++; G.more(10); shut(); mode = 'play'; }), btn('เริ่มใหม่ตั้งแต่ต้น', start, 1), btn('กลับหน้าแรก', home, 1)); keep(); }
 const keep = () => { const nb = score > (best.all || 0); if (nb) { best.all = score; store.set('best', best); } return nb; };
 function done() { if (over) return; over = true; mode = 'wait'; newBest = keep(); bio(result); }

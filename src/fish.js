@@ -1,6 +1,6 @@
 /* ================= เหวี่ยงแห 153 ตัว =================
    ลากถอยหลังเพื่อเล็ง ปล่อยเพื่อเหวี่ยง  ข้อความพระคัมภีร์จาก www.thaicatholicbible.com */
-CAST.john = { r: '#c8443c', v: '#7a4a26', s: '#efc6a0' }; CAST.peter = { r: '#3f6fa8', v: '#e0b050', s: '#d39a6c', b: '#e9e6e2' }; CAST.james = { r: '#4f8f5a', v: '#3a2418', s: '#d39a6c', b: '#3a2418' };
+
 const pick = a => a[Math.random() * a.length | 0], mixc = (a, b, k) => { k = clamp(k); const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = s => Math.round(mix(p >> s & 255, q >> s & 255, k)); return '#' + [16, 8, 0].map(s => f(s).toString(16).padStart(2, '0')).join(''); };
 const GOAL = 153, NETS = 16, R = 47;
 /* ช่วงชีวิต: to = จำนวนปลาที่จบช่วง, s ฟ้า, w น้ำ, h เนินฝั่ง, sp ความเร็วปลา, rock/log สิ่งกีดขวาง */
