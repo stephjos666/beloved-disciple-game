@@ -46,5 +46,5 @@ function frame(ts) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (ts - prev) / 1000 || 0); prev = ts; if (!G) return; if (mode === 'play') { T += dt; shake = Math.max(0, shake - dt); G.step(dt); bitsStep(dt); } else if (mode !== 'pause') { T += dt; bitsStep(dt); }
   g.setTransform(DPR * SC, 0, 0, DPR * SC, 0, 0); g.globalAlpha = 1; g.save(); if (shake > 0) g.translate(Math.sin(T * 70) * shake * 16, 0); G.draw(); g.restore(); bitsDraw(); if (G !== HOME) { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 5; text(fmt(score), VW / 2, 46, 27, '#fff', 700); g.shadowBlur = 0; }
 }
-document.fonts.load('700 20px Fahkwang', 'ก'); document.fonts.load('600 20px K2D', 'ก'); document.fonts.load('700 20px K2D', 'ก');
+document.fonts.load('700 20px Fahkwang', 'ก0'); document.fonts.load('600 20px K2D', 'ก0'); document.fonts.load('700 20px K2D', 'ก0');
 home(); requestAnimationFrame(frame);
