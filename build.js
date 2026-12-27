@@ -1,5 +1,5 @@
 const fs = require('fs'), R = f => fs.readFileSync(__dirname + '/src/' + f, 'utf8'), face = (fam, w, sub, rng) => `@font-face{font-family:${fam};font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(`${__dirname}/node_modules/@fontsource/${fam.toLowerCase()}/files/${fam.toLowerCase()}-${sub}-${w}-normal.woff2`).toString('base64')}) format("woff2");unicode-range:${rng}}`;
 const fonts = [['Fahkwang', 700], ['K2D', 400], ['K2D', 600], ['K2D', 700]].flatMap(([f, w]) => [face(f, w, 'thai', 'U+0E01-0E5B,U+200C-200D,U+25CC'), face(f, w, 'latin', 'U+0000-00FF,U+2000-206F')]).join('\n');
 const store = "'use strict';\nconst mem = {}, store = { get(k, d) { if (k in mem) return mem[k]; try { const v = JSON.parse(localStorage.getItem('john_' + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('john_' + k, JSON.stringify(v)); } catch (e) {} } };\n";
-const js = store + ['audio.js', 'art.js', 'game.js', 'life.js', 'quiz.js', 'main.js'].map(R).join('\n');
+const js = store + ['audio.js', 'art.js', 'run.js', 'quiz.js', 'main.js'].map(R).join('\n');
 fs.writeFileSync(__dirname + '/index.html', R('page.html').replace('/*FONTS*/', () => fonts).replace('/*CSS*/', () => R('style.css')).replace('/*JS*/', () => js)); console.log('index.html', fs.statSync(__dirname + '/index.html').size);
