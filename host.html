@@ -83,7 +83,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 <script>
 'use strict';
 const mem = {}, store = { get(k, d) { if (k in mem) return mem[k]; try { const v = JSON.parse(localStorage.getItem('john_' + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('john_' + k, JSON.stringify(v)); } catch (e) {} } };
-const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่างไว้ ปุ่มอันดับจะไม่แสดง
+const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่าง เกมยืมกระดานเกมคริสต์มาส (ดู board.js)
 
 /* ================= เสียง: สร้างสดในเครื่อง ไม่มีไฟล์เสียง ================= */
 let ac = null, out = null, mbus = null, wave = null, snd = store.get('snd', true), tune = null;
