@@ -67,6 +67,13 @@ textarea{min-height:92px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .bio{margin:0;padding-left:22px;display:grid;gap:9px;font-size:17.5px}.bio li::marker{color:#c8443c}
+
+.btn:disabled{opacity:.55}#sheet div>.sub{margin-top:10px;text-align:center}
+.rk ol{position:relative;list-style:none;margin:0;padding:0;max-height:52vh;overflow-y:auto;display:grid;gap:6px;-webkit-overflow-scrolling:touch}
+.rk li{display:grid;grid-template-columns:2.6em 1fr auto;align-items:baseline;gap:8px;padding:9px 14px;border-radius:12px;background:#f3e3bd}
+.rk b{font-weight:700}.rk span{overflow-wrap:anywhere;min-width:0}.rk i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.rk li:nth-child(1){background:#f2c14b}.rk li:nth-child(2){background:#d9dbe4}.rk li:nth-child(3){background:#e3b58c}
+.rk li.me{outline:3px solid #c8443c;outline-offset:-3px}.rk .btn{margin-top:12px}
 </style>
 </head>
 <body>
@@ -284,6 +291,35 @@ const QUIZ = {
 };
 const BIO = ['เป็นชาวประมง บุตรของเศเบดี น้องชายของยากอบ', 'พระเยซูเจ้าทรงเรียกให้ตามพระองค์ และทรงเรียกสองพี่น้องว่า "ลูกฟ้าร้อง"', 'ยืนอยู่ข้างไม้กางเขน และรับแม่พระไว้ดูแลเหมือนแม่ของตน', 'ธรรมเนียมถือว่าท่านเป็นศิษย์ที่ทรงรัก และเป็นผู้นิพนธ์พระวรสารฉบับที่ 4', 'หัวใจคำสอนของท่านคือ "พระเจ้าทรงเป็นความรัก"'];
 
+/* ================= อันดับรวมของทุกคน ================= */
+const BOARD = ''; // ลิงก์ Web app ของ Code.gs ถ้าว่างไว้ ปุ่มอันดับจะไม่แสดง
+let dev = store.get('dev', ''), sentRun = false; if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', dev); }
+async function call(b) {
+  const a = new AbortController(), t = setTimeout(() => a.abort(), 25000);
+  try { const j = await (await fetch(BOARD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ dev, name: store.get('name', '').trim(), ...b }), signal: a.signal })).json(); if (!j.ok) throw Error(j.error); return j; } finally { clearTimeout(t); }
+}
+/* เปิดหน้าอันดับ: back = ปุ่มย้อนกลับไปไหน, got = ข้อมูลที่เพิ่งได้มาแล้ว */
+async function board(back, got) {
+  const list = el('div', { cls: 'rk', role: 'status' }, 'กำลังโหลดอันดับ'), sub = el('p', { cls: 'sub' }, 'คะแนนดีที่สุดของแต่ละคน');
+  sheet('#e0a02a', sub, el('h2', {}, 'อันดับชาวประมง'), list, btn('ปิด', back));
+  try {
+    const j = got || await call({ a: 'board' }), row = r => el('li', { cls: r.me ? 'me' : null }, el('b', {}, String(r.n)), el('span', {}, r.name), el('i', {}, fmt(r.score)));
+    if (!list.isConnected) return;
+    if (!j.top.length) return list.replaceChildren('ยังไม่มีใครขึ้นอันดับ มาเป็นคนแรกกัน');
+    const l = el('ol', {}, ...j.top.map(row)); if (j.me && j.me.n > j.top.length) l.append(row(j.me)); list.replaceChildren(l);
+    sub.textContent = j.me ? `คุณอยู่อันดับ ${j.me.n} จาก ${j.of} คน` : `ทั้งหมด ${j.of} คน`; const m = l.querySelector('.me'); if (m) l.scrollTop = m.offsetTop - l.offsetTop - l.clientHeight / 2;
+  } catch (e) { if (list.isConnected) list.replaceChildren('โหลดอันดับไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่', btn('ลองใหม่', () => board(back), 1)); }
+}
+/* ปุ่มส่งคะแนนในหน้าผล ส่งได้หนึ่งครั้งต่อหนึ่งรอบ */
+function boardBtn(inp) {
+  if (!BOARD) return null; if (sentRun) return btn('ดูอันดับ', () => board(result));
+  const note = el('p', { cls: 'sub', role: 'status' }, 'ทุกคนที่เปิดเกมจะเห็นชื่อนี้ ใช้ชื่อเล่นก็พอ'), b = btn('ส่งคะแนนขึ้นอันดับ', async () => {
+    if (!inp.value.trim()) { note.textContent = 'ใส่ชื่อก่อนส่งคะแนน'; return inp.focus(); }
+    b.disabled = inp.disabled = true; note.textContent = 'กำลังส่งคะแนน';
+    try { const j = await call({ a: 'score', name: inp.value.trim(), score }); sentRun = true; if (b.isConnected) board(result, j); } catch (e) { b.disabled = inp.disabled = false; note.textContent = 'ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'; }
+  }); return el('div', {}, b, note);
+}
+
 /* ================= หน้าจอ คะแนน และลำดับเกม ================= */
 const $ = id => document.getElementById(id), cv = $('c'); g = cv.getContext('2d'); let VW = 390, VH = 780, SC = 1, DPR = 1;
 let G = null, mode = 'home', prev = 0, over = false, score = 0, combo = 0, nets = 0, caught = 0, right = 0, asked = 0, more = 0, shake = 0; const best = store.get('best', {});
@@ -296,11 +332,11 @@ const RANK = [[6000, 'พยานตาอินทรี'], [4500, 'ชาว�
 /* หน้าแรก */
 function home() {
   mode = 'home'; G = HOME; T = 0; bits.length = 0; $('hud').hidden = true; shut(); music('road'); size(); const n = best.all || 0;
-  $('home').hidden = false; $('home').replaceChildren(el('div', { cls: 'top' }, el('button', { cls: 'ic snd', 'aria-label': 'เปิดหรือปิดเสียง' })), el('h1', {}, 'ยอห์น'), el('h2', {}, 'ศิษย์ที่ทรงรัก'), el('p', {}, 'ฉลองนักบุญยอห์น 27 ธันวาคม'), el('div', { cls: 'foot' }, n ? el('p', { cls: 'bst' }, `สถิติของเครื่องนี้ ${fmt(n)} · ${rank(n)}`) : el('p', { cls: 'bst' }, 'เหวี่ยงแหให้ได้ 153 ตัว ก่อนแหหมด'), btn('ลงเรือเลย', start), n ? btn('รู้จักนักบุญยอห์น', () => bio(shut), 1) : null)); drawSnd();
+  $('home').hidden = false; $('home').replaceChildren(el('div', { cls: 'top' }, el('button', { cls: 'ic snd', 'aria-label': 'เปิดหรือปิดเสียง' })), el('h1', {}, 'ยอห์น'), el('h2', {}, 'ศิษย์ที่ทรงรัก'), el('p', {}, 'ฉลองนักบุญยอห์น 27 ธันวาคม'), el('div', { cls: 'foot' }, n ? el('p', { cls: 'bst' }, `สถิติของเครื่องนี้ ${fmt(n)} · ${rank(n)}`) : el('p', { cls: 'bst' }, 'เหวี่ยงแหให้ได้ 153 ตัว ก่อนแหหมด'), btn('ลงเรือเลย', start), BOARD ? btn('อันดับ', () => board(shut), 1) : null, n ? btn('รู้จักนักบุญยอห์น', () => bio(shut), 1) : null)); drawSnd();
 }
 const HOME = { step() {}, draw() { sky('#152a5c', '#e8925a'); twinkle(40, VH * .4, .9); glow(VW / 2, VH * .5, 230, '#ffd890', .75); hills(VH * .6, 24, 90, 10, '#5a4a6e'); g.fillStyle = '#2c6a80'; g.fillRect(0, VH * .62, VW, VH); for (let i = 0; i < 14; i++) box(hash(i) * VW + Math.sin(T + i) * 8, VH * (.64 + hash(i + 9) * .3), 30 + hash(i + 4) * 40, 2.5, 1, 'rgba(255,225,170,.3)'); eagle(VW / 2, VH * .385 + Math.sin(T * 1.4) * 5, 1.05); act('john', VW / 2, VH * .75, { z: 1.9, a: .25, held: () => { box(-14, -8, 26, 19, 2, '#fff6dd'); line([[-1, -8], [-1, 11]], '#c9a878', 1.5); line([[4, -2], [16, -22]], '#f4f4ff', 3.5); } }); } };
 /* เริ่ม ล้ม และจบ */
-function start() { score = combo = caught = right = asked = more = shake = 0; nets = NETS; over = false; bits.length = 0; T = 0; mode = 'play'; $('home').hidden = true; $('hud').hidden = false; shut(); size(); wake(); tune = null; G = lake(); }
+function start() { sentRun = false; score = combo = caught = right = asked = more = shake = 0; nets = NETS; over = false; bits.length = 0; T = 0; mode = 'play'; $('home').hidden = true; $('hud').hidden = false; shut(); size(); wake(); tune = null; G = lake(); }
 function fall() { mode = 'wait'; play('toll'); const half = Math.round(score / 20) * 10; sheet('#c8443c', el('p', { cls: 'sub' }, `ขาดอีก ${GOAL - caught} ตัว`), el('h2', {}, `แหหมดแล้ว ได้ปลา ${caught} ตัว`), btn('ขอแหเพิ่ม 10 ปาก คะแนนเหลือ ' + fmt(half), () => { score = half; more++; G.more(10); shut(); mode = 'play'; }), btn('เริ่มใหม่ตั้งแต่ต้น', start, 1), btn('กลับหน้าแรก', home, 1)); keep(); }
 const keep = () => { const nb = score > (best.all || 0); if (nb) { best.all = score; store.set('best', best); } return nb; };
 function done() { if (over) return; over = true; mode = 'wait'; newBest = keep(); bio(result); }
@@ -308,8 +344,8 @@ let newBest = false;
 function bio(then) { if (mode !== 'home') mode = 'wait'; play('bell'); sheet('#c8443c', el('p', { cls: 'sub' }, then === result ? 'คนที่อยู่ในเรือกับคุณ' : 'ใครคือศิษย์ที่ทรงรัก'), el('h2', {}, 'นักบุญยอห์น อัครสาวก'), el('ul', { cls: 'bio' }, ...BIO.map(x => el('li', {}, x))), el('p', { cls: 'why' }, 'ฉลอง 27 ธันวาคม · สัญลักษณ์คือนกอินทรี'), btn(then === result ? 'ดูคะแนนของฉัน' : 'ปิด', then)); }
 function result() {
   const nb = newBest; mode = 'wait'; play('win'); music('joy');
-  const inp = el('input', { type: 'text', maxlength: 14, placeholder: 'ใส่ชื่อบนภาพ', 'aria-label': 'ชื่อบนภาพ', autocomplete: 'off' }), im = el('img', { alt: `ผลคะแนน ${score} ${rank(score)}` }), msg = el('p', { cls: 'sub', role: 'status' }), up = () => { im.src = paint(inp.value.trim()).toDataURL('image/jpeg', .9); }; inp.value = store.get('name', ''); inp.oninput = () => { store.set('name', inp.value); up(); }; up();
-  sheet('#e0a02a', el('p', { cls: 'sub' }, nb ? 'สถิติใหม่ของเครื่องนี้' : 'ครบ 153 ตัวแล้ว'), el('h2', {}, `${fmt(score)} · ${rank(score)}`), inp, im, btn('ส่งภาพท้าเพื่อน', () => paint(inp.value.trim()).toBlob(async b => { const f = new File([b], 'yohan.png', { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: `ได้ ${fmt(score)} คะแนน ทำลายสถิตินี้ได้ไหม ${location.href.split(/[?#]/)[0]}` }); const a = el('a', { href: URL.createObjectURL(b), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); msg.textContent = 'บันทึกภาพแล้ว'; } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'ส่งไม่ได้ กดค้างที่ภาพแล้วบันทึกแทน'; } })), msg,
+  const inp = el('input', { type: 'text', maxlength: 14, placeholder: 'ใส่ชื่อเล่น', 'aria-label': 'ชื่อเล่น', autocomplete: 'off' }), im = el('img', { alt: `ผลคะแนน ${score} ${rank(score)}` }), msg = el('p', { cls: 'sub', role: 'status' }), up = () => { im.src = paint(inp.value.trim()).toDataURL('image/jpeg', .9); }; inp.value = store.get('name', ''); inp.oninput = () => { store.set('name', inp.value); up(); }; up();
+  sheet('#e0a02a', el('p', { cls: 'sub' }, nb ? 'สถิติใหม่ของเครื่องนี้' : 'ครบ 153 ตัวแล้ว'), el('h2', {}, `${fmt(score)} · ${rank(score)}`), inp, boardBtn(inp), im, btn('ส่งภาพท้าเพื่อน', () => paint(inp.value.trim()).toBlob(async b => { const f = new File([b], 'yohan.png', { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: `ได้ ${fmt(score)} คะแนน ทำลายสถิตินี้ได้ไหม ${location.href.split(/[?#]/)[0]}` }); const a = el('a', { href: URL.createObjectURL(b), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); msg.textContent = 'บันทึกภาพแล้ว'; } catch (e) { if (e.name !== 'AbortError') msg.textContent = 'ส่งไม่ได้ กดค้างที่ภาพแล้วบันทึกแทน'; } })), msg,
     el('p', { cls: 'why' }, 'รู้ไหม: พระวรสารไม่เคยบอกชื่อศิษย์ที่ทรงรักตรงๆ ธรรมเนียมของพระศาสนจักรถือว่าเป็นนักบุญยอห์น'), btn('อ่านเรื่องนักบุญยอห์นอีกครั้ง', () => bio(result), 1), el('div', { cls: 'two' }, btn('เล่นใหม่', start, 1), btn('หน้าแรก', home, 1)));
 }
 /* ภาพผลคะแนน 1080 x 1350 */
